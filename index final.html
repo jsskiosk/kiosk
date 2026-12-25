@@ -160,6 +160,18 @@ $("save").onclick=()=>{
  const n=new Date(),two=x=>String(x).padStart(2,"0");
  records.push([`${two(n.getDate())}-${two(n.getMonth()+1)}-${n.getFullYear()}`,`${two(n.getHours())}:${two(n.getMinutes())}`,name,s,d,p,rr.value,rr.child?"Child":"Adult",maskAadhaar($("aadhaar").value),Object.fromEntries([...document.querySelectorAll("[id^=pf-]")].map(e=>[e.id.slice(3),e.value.trim()]))]);document.querySelectorAll("[id^=pf-]").forEach(e=>e.value="");
  let ok=true;try{localStorage.setItem("jss-bp",JSON.stringify(records))}catch(e){ok=false}
+ if(ok){ /* Google Sheet mein bhejo */
+  let key="";try{key=localStorage.getItem("jss-key")||""}catch(e){}
+  if(!key){key=(prompt("Secret code daalein")||"").trim();try{localStorage.setItem("jss-key",key)}catch(e){}}
+  const r=records[records.length-1];
+  const extra=Object.fromEntries(["hfn","hln","fn","ln","gender","y","m","d","dob","house","gp","village","tehsil","district","state","father"].map(k=>[k,r[9]?.[k]??""]));
+  fetch("https://script.google.com/macros/s/AKfycbwdiKVJrpugWBMUyDYDw-qv98n8Z9KFndZfG1bqLahMLvMeJm7hoalJDNBm6P6L94AOQg/exec",{method:"POST",body:JSON.stringify({key,record:[...r.slice(0,9),extra]})})
+   .then(x=>x.text()).then(x=>{
+    if(x==="ok")return;
+    if(x==="no"){try{localStorage.removeItem("jss-key")}catch(e){}alert("Secret code galat hai. Ye record Sheet mein nahi gaya, phone mein save hai.")}
+    else alert("Sheet mein save confirm nahi hua. Sheet check karein.")
+   }).catch(()=>alert("Sheet mein save confirm nahi hua. Internet aur Sheet check karein."));
+ }
  rr.child=false;rr.clear();for(const id of["name","aadhaar","v0","v1","v2"])$(id).value="";try{sessionStorage.removeItem("jss-name")}catch(e){}closeView();$("savemsg").textContent=t(ok?"saved":"notStored");paint();if(ok)setTimeout(()=>scrollTo({top:0,behavior:"smooth"}),1200);
 };
 const csvText=()=>"\ufeffDate,Time,Name,SYS,DIA,Pulse,RR,Age group,Aadhaar,मरीज़ का नाम,मरीज़ का उपनाम,First Name,Last Name,Gender,Age: Years,Months,Days,Date of Birth,\"House No., Street\",Gram Panchayat,Village,Tehsil,District,State,Father's/Husband's Name\n"+records.map(r=>[...Array.from({length:9},(_,i)=>r[i]??""),...["hfn", "hln", "fn", "ln", "gender", "y", "m", "d", "dob", "house", "gp", "village", "tehsil", "district", "state", "father"].map(k=>r[9]?.[k]??"")].map(v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'}).join(",")).join("\n");
