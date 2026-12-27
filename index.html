@@ -1,4 +1,10 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><script src="vendor/barcode.js" onerror="window.CDN=1"></script><script>
+if(window.CDN)document.write('<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3/dist/JsBarcode.all.min.js"><\/script>');
+window.LIB={tess:window.CDN?"https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js":"vendor/tesseract.min.js",
+ zxing:window.CDN?"https://cdn.jsdelivr.net/npm/zxing-wasm@2.1.0/dist/iife/reader/index.js":"vendor/zxing.js",
+ ocr:()=>{const a=p=>new URL(p,document.baseURI).href;return window.CDN?{}:{workerPath:a("vendor/worker.min.js"),corePath:a("vendor/core"),langPath:a("vendor/lang")}},
+ wasm:()=>{if(!window.CDN)ZXingWASM.setZXingModuleOverrides({locateFile:f=>new URL("vendor/"+f,document.baseURI).href})}};
+</script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>JSS BP record</title>
 <meta name="claude:search" content="Phone page that reads systolic, diastolic and pulse from a blood pressure monitor with the live camera or a photo (read by Claude), correct them and save records on the phone. Chhattisgarhi, Hindi and English. Carries the Jan Swasthya Sahyog logo.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -172,16 +178,18 @@ const uid=()=>Date.now().toString(36)+"-"+Array.from(crypto.getRandomValues(new 
 function put_(table,row){row.updated=Date.now();row.dirty=true;db[table][row.id]=row;const ok=persist();sync();return ok}
 const alive=table=>Object.values(db[table]).filter(r=>!r.deleted);
 const M={
- hi:{ask:"ये रीडिंग इसी मरीज़ की है?",drop:"बिना सहेजी रीडिंग मिट जाएगी। मरीज़ बदलें?",first:"वाइटल्स लेने के लिए पहले Patient ID स्कैन करें या मरीज़ चुनें",done:"सहेजा गया",reg:"पंजीकरण सहेजें",sel:"मरीज़ चुनें",find:"Patient ID, नाम या आधार के आखिरी 4 अंक",preg:"पंजीकरण स्लिप प्रिंट करें",pvit:"वाइटल्स स्लिप प्रिंट करें",nopat:"पहले मरीज़ चुनें या पंजीकरण करें",regd:"पंजीकरण हो गया",change:"बदलें",edit:"जानकारी सुधारें",synced:"सर्वर पर सहेजा ✓",pending:"फोन में सहेजा, सर्वर पर भेजना बाकी",key:"सर्वर का कोड डालें",badkey:"सर्वर कोड गलत है",qr:"QR नहीं पढ़ा गया। नाम, जन्म तारीख और पता कार्ड से मिलाएँ, फिर दोबारा सहेजें दबाएँ",wait:"साँस की गिनती पूरी होने दें, फिर सहेजें"},
- cg:{ask:"ए रीडिंग एही मरीज के आय?",drop:"बिना सहेजे रीडिंग मेटा जाही। मरीज बदलव?",first:"वाइटल्स लेहे बर पहिली Patient ID स्कैन करव या मरीज चुनव",done:"सहेजे गे",reg:"पंजीकरण सहेजव",sel:"मरीज चुनव",find:"Patient ID, नाम या आधार के आखरी 4 अंक",preg:"पंजीकरण स्लिप छापव",pvit:"वाइटल्स स्लिप छापव",nopat:"पहिली मरीज चुनव या पंजीकरण करव",regd:"पंजीकरण होगे",change:"बदलव",edit:"जानकारी सुधारव",synced:"सर्वर मा सहेजे गे ✓",pending:"फोन मा सहेजे गे, सर्वर मा भेजना बाकी",key:"सर्वर के कोड डारव",badkey:"सर्वर कोड गलत हे",qr:"QR नइ पढ़े गिस। नाम, जनम तारीख अउ पता कार्ड ले मिलावव, तेकर बाद फेर सहेजव दबावव",wait:"साँस के गिनती पूरा होन देवव, तेकर बाद सहेजव"},
- en:{ask:"Are these readings of this patient?",drop:"Unsaved readings will be erased. Change patient?",first:"Scan the Patient ID or select a patient to take vitals",done:"Saved for",reg:"Save registration",sel:"Select patient",find:"Patient ID, name or last 4 of Aadhaar",preg:"Print registration slip",pvit:"Print vitals slip",nopat:"Select or register a patient first",regd:"Registered",change:"Change",edit:"Edit details",synced:"Saved on server ✓",pending:"Saved on phone, waiting to reach server",key:"Enter server code",badkey:"Wrong server code",qr:"QR not read. Check name, DOB and address against the card, then press Save again",wait:"Let the breath count finish, then save"}};
+ hi:{nosrv:"सर्वर नहीं जुड़ा: रिकॉर्ड सिर्फ़ इसी फोन में हैं",ask:"ये रीडिंग इसी मरीज़ की है?",drop:"बिना सहेजी रीडिंग मिट जाएगी। मरीज़ बदलें?",first:"वाइटल्स लेने के लिए पहले Patient ID स्कैन करें या मरीज़ चुनें",done:"सहेजा गया",reg:"पंजीकरण सहेजें",sel:"मरीज़ चुनें",find:"Patient ID, नाम या आधार के आखिरी 4 अंक",preg:"पंजीकरण स्लिप प्रिंट करें",pvit:"वाइटल्स स्लिप प्रिंट करें",nopat:"पहले मरीज़ चुनें या पंजीकरण करें",regd:"पंजीकरण हो गया",change:"बदलें",edit:"जानकारी सुधारें",synced:"सर्वर पर सहेजा ✓",pending:"फोन में सहेजा, सर्वर पर भेजना बाकी",key:"सर्वर का कोड डालें",badkey:"सर्वर कोड गलत है",qr:"QR नहीं पढ़ा गया। नाम, जन्म तारीख और पता कार्ड से मिलाएँ, फिर दोबारा सहेजें दबाएँ",wait:"साँस की गिनती पूरी होने दें, फिर सहेजें"},
+ cg:{nosrv:"सर्वर नइ जुड़े हे: रिकॉर्ड सिरिफ ए फोन मा हे",ask:"ए रीडिंग एही मरीज के आय?",drop:"बिना सहेजे रीडिंग मेटा जाही। मरीज बदलव?",first:"वाइटल्स लेहे बर पहिली Patient ID स्कैन करव या मरीज चुनव",done:"सहेजे गे",reg:"पंजीकरण सहेजव",sel:"मरीज चुनव",find:"Patient ID, नाम या आधार के आखरी 4 अंक",preg:"पंजीकरण स्लिप छापव",pvit:"वाइटल्स स्लिप छापव",nopat:"पहिली मरीज चुनव या पंजीकरण करव",regd:"पंजीकरण होगे",change:"बदलव",edit:"जानकारी सुधारव",synced:"सर्वर मा सहेजे गे ✓",pending:"फोन मा सहेजे गे, सर्वर मा भेजना बाकी",key:"सर्वर के कोड डारव",badkey:"सर्वर कोड गलत हे",qr:"QR नइ पढ़े गिस। नाम, जनम तारीख अउ पता कार्ड ले मिलावव, तेकर बाद फेर सहेजव दबावव",wait:"साँस के गिनती पूरा होन देवव, तेकर बाद सहेजव"},
+ en:{nosrv:"No server connected: records are only on this device",ask:"Are these readings of this patient?",drop:"Unsaved readings will be erased. Change patient?",first:"Scan the Patient ID or select a patient to take vitals",done:"Saved for",reg:"Save registration",sel:"Select patient",find:"Patient ID, name or last 4 of Aadhaar",preg:"Print registration slip",pvit:"Print vitals slip",nopat:"Select or register a patient first",regd:"Registered",change:"Change",edit:"Edit details",synced:"Saved on server ✓",pending:"Saved on phone, waiting to reach server",key:"Enter server code",badkey:"Wrong server code",qr:"QR not read. Check name, DOB and address against the card, then press Save again",wait:"Let the breath count finish, then save"}};
 const m=k=>M[lang][k];
 
-let syncing=null,again=false,badKey=false;
+let syncing=null,again=false,badKey=false,server=null;
 function sync(){
  if(syncing){again=true;return syncing}
  return syncing=(async()=>{
-  try{do{again=false;
+  try{
+   if(!server){const r=await fetch("api/ping",{cache:"no-store"});server=r.ok&&(await r.json()).jss===true;if(!server)return}
+   do{again=false;
    let key="";try{key=localStorage.getItem("jss-key")||""}catch(e){}
    if(!key){if(badKey)return;key=(prompt(m("key"))||"").trim();if(!key){badKey=true;return}try{localStorage.setItem("jss-key",key)}catch(e){}}
    const dirty=t=>Object.values(db[t]).filter(r=>r.dirty).map(({dirty,...r})=>r);
@@ -198,7 +206,7 @@ function sync(){
   }while(again)}catch(e){}
   finally{syncing=null;syncState()}
  })()}
-function syncState(){const el=$("sync");if(!el)return;const n=[...Object.values(db.patients),...Object.values(db.vitals)].filter(r=>r.dirty).length;el.textContent=n?`${m("pending")} (${n})`:m("synced")}
+function syncState(){const el=$("sync");if(!el)return;const n=[...Object.values(db.patients),...Object.values(db.vitals)].filter(r=>r.dirty).length;el.textContent=!server?m("nosrv"):n?`${m("pending")} (${n})`:m("synced")}
 addEventListener("online",()=>{badKey=false;sync()});
 setInterval(()=>{if(!document.hidden&&!badKey)sync()},30000);
 
@@ -449,7 +457,7 @@ const T={hi:["🪪 आधार स्कैन करें","स्कैन �
 cg:["🪪 आधार स्कैन करव","स्कैन बंद करव","📁 आधार के फोटो खींचव","आधार नंबर (आखरी 4 अंक सेव होही)","कार्ड ला हरियर निशान के भीतर रखव","तियार होवत हे…","पढ़ लेहे गे ✓ कार्ड ले मिलावव","पूरा नइ पढ़िस, कार्ड देख के भरव","कैमरा नइ खुलिस","स्कैनर लोड नइ होइस, इंटरनेट देखव"," (फोटो Claude ला भेजे जाही)","QR पढ़ लेहे गे ✓ अब आगू के भाग देखावव","आगू के पढ़ लेहे गे ✓ अब पाछू (QR) देखावव","1/2 आगू के भाग: कार्ड थिर धरव (या फोटो ला छुवव)","✓ आगू के होगे। अब कार्ड पलटव","साफ नइ आइस। थोरिक लकठा लावव अउ थिर धरव","2/2 पाछू के भाग: QR लकठा अउ थिर धरव","✓ पाछू के होगे। अब आगू के भाग देखावव","आगू अउ पाछू अलग-अलग कार्ड के आय। फेर स्कैन करव"],
 en:["🪪 Scan Aadhaar","Stop scanning","📁 Take Aadhaar photo","Aadhaar number (last 4 digits are saved)","Hold the card inside the green outline","Getting ready…","Read ✓ Check against the card","Not fully read, fill from the card","Camera did not open","Scanner did not load, check internet"," (photo is sent to Claude)","QR read ✓ Now show the front","Front read ✓ Now show the back (QR)","1/2 Front: hold the card still (or tap the picture)","✓ Front done. Now turn the card over","Not clear. Move a bit closer and hold still","2/2 Back: keep the QR close and still","✓ Back done. Now show the front","Front and back are of different cards. Scan again"]};
 let stream=null,run=0,msg="",worker=null,loading=null;
-const abs=p=>new URL(p,document.baseURI).href,OCR={workerPath:abs("vendor/worker.min.js"),corePath:abs("vendor/core"),langPath:abs("vendor/lang")};
+const OCR=LIB.ocr();
 const inClaude=!!window.claude?.use;
 const tx=i=>T[lang][i];
 const say=i=>{msg=i;el("ad-msg").textContent=i===""?"":tx(i)+(inClaude&&i===4?tx(10):"")};
@@ -516,7 +524,7 @@ let zx=null,det=null;
 async function readQR(c){
  try{if("BarcodeDetector"in window){det??=new BarcodeDetector({formats:["qr_code"]});const t=(await det.detect(c))[0]?.rawValue;if(isQR(t))return t}}catch(e){}
  if(inClaude)return"";
- try{zx??=new Promise((ok,no)=>{const s=document.createElement("script");s.src="vendor/zxing.js";s.onload=()=>{ZXingWASM.setZXingModuleOverrides({locateFile:f=>new URL("vendor/"+f,document.baseURI).href});ok()};s.onerror=no;document.head.append(s)});await zx;
+ try{zx??=new Promise((ok,no)=>{const s=document.createElement("script");s.src=LIB.zxing;s.onload=()=>{LIB.wasm();ok()};s.onerror=no;document.head.append(s)});await zx;
   const t=(await ZXingWASM.readBarcodes(c.getContext("2d").getImageData(0,0,c.width,c.height),{formats:["QRCode"],tryHarder:true}))[0]?.text;return isQR(t)?t:""}catch(e){zx=null;return""}}
 function stop(){run++;stream?.getTracks().forEach(t=>t.stop());stream=null;v.srcObject=null;stage.hidden=true;words()}
 function finish(num,name,ok){fill(num,name);stop();say(ok?6:7);navigator.vibrate?.(150)}
@@ -524,7 +532,7 @@ function finish(num,name,ok){fill(num,name);stop();say(ok?6:7);navigator.vibrate
 /* OCR phone ke andar hi (Tesseract.js) */
 function engine(){
  return loading??=new Promise((ok,no)=>{const s=document.createElement("script");
-  s.src="vendor/tesseract.min.js";s.onload=ok;s.onerror=no;document.head.append(s)})
+  s.src=LIB.tess;s.onload=ok;s.onerror=no;document.head.append(s)})
  .then(()=>Tesseract.createWorker("eng",1,OCR)).then(async w=>{await w.setParameters({tessedit_pageseg_mode:"3"});worker=w})
  .catch(e=>{loading=null;throw e})}
 /* sirf wahi hissa jo screen par dikh raha hai */
@@ -844,9 +852,8 @@ const say=i=>{msg=i;g("oxs").textContent=i===""?"":T[lang][i]};
 const words=()=>{g("oxh").textContent=T[lang][0];g("oxopen").textContent=T[lang][stream?2:1];g("oxpick").textContent=T[lang][3];say(msg)};
 function stop(){run++;stream?.getTracks().forEach(t=>t.stop());stream=null;v.srcObject=null;stage.hidden=true;words()}
 window.oxStop=()=>{stop();say("")};
-const abs=p=>new URL(p,document.baseURI).href;
-function engine(){return loading??=(window.Tesseract?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement("script");s.src="vendor/tesseract.min.js";s.onload=ok;s.onerror=no;document.head.append(s)}))
- .then(()=>Tesseract.createWorker("eng",1,{workerPath:abs("vendor/worker.min.js"),corePath:abs("vendor/core"),langPath:abs("vendor/lang")}))
+function engine(){return loading??=(window.Tesseract?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement("script");s.src=LIB.tess;s.onload=ok;s.onerror=no;document.head.append(s)}))
+ .then(()=>Tesseract.createWorker("eng",1,LIB.ocr()))
  .then(async w=>{await w.setParameters({tessedit_pageseg_mode:"11",tessedit_char_whitelist:"0123456789"});worker=w}).catch(e=>{loading=null;throw e})}
 /* screen ka hissa -> safed par kaale akshar (oximeter ki screen aksar kaali hoti hai) */
 function prepare(src,W,H,part){
@@ -998,8 +1005,8 @@ async function open(code){
 async function reader(){
  if("BarcodeDetector"in window&&(await BarcodeDetector.getSupportedFormats()).includes("code_128")){
   const d=new BarcodeDetector({formats:["code_128"]});return async()=>(await d.detect(v))[0]?.rawValue}
- zx??=new Promise((ok,no)=>{if(window.ZXingWASM)return ok();const s=document.createElement("script");s.src="vendor/zxing.js";s.onload=ok;s.onerror=()=>{zx=null;no()};document.head.append(s)});await zx;
- ZXingWASM.setZXingModuleOverrides({locateFile:f=>new URL("vendor/"+f,document.baseURI).href});
+ zx??=new Promise((ok,no)=>{if(window.ZXingWASM)return ok();const s=document.createElement("script");s.src=LIB.zxing;s.onload=ok;s.onerror=()=>{zx=null;no()};document.head.append(s)});await zx;
+ LIB.wasm();
  const c=document.createElement("canvas"),x=c.getContext("2d",{willReadFrequently:true});
  return async()=>{c.width=v.videoWidth;c.height=v.videoHeight;x.drawImage(v,0,0);return(await ZXingWASM.readBarcodes(x.getImageData(0,0,c.width,c.height),{formats:["Code128"],tryHarder:true}))[0]?.text}}
 btn.onclick=async()=>{
@@ -1031,5 +1038,4 @@ body[data-view=vitals]:not(.nopat){padding-bottom:120px}
 <style>#printarea{display:none}
 @media print{body{padding:0!important;background:#fff}body>*{display:none!important}body>#printarea{display:block!important;width:72mm;margin:auto;color:#000;font-size:13px}
 #printarea h1{font-size:15px;text-align:center;margin:0 0 6px}#printarea svg{display:block;width:100%;height:auto}#printarea p{margin:2px 0}#printarea table{width:100%;border-collapse:collapse;margin-top:6px}#printarea td{border-top:1px solid #000;padding:3px 0;font-size:14px}@page{margin:4mm}}</style>
-<script src="vendor/barcode.js"></script>
 </body></html>
