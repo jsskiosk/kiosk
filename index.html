@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>JSS BP record</title>
 <meta name="claude:search" content="Phone page that reads systolic, diastolic and pulse from a blood pressure monitor with the live camera or a photo (read by Claude), correct them and save records on the phone. Chhattisgarhi, Hindi and English. Carries the Jan Swasthya Sahyog logo.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -48,7 +48,7 @@ textarea{width:100%;box-sizing:border-box;height:90px}
 <label class="btn" for="file" data-t="take"></label><input type="file" id="file" accept="image/*" capture="environment" hidden>
 </section>
 <section><h2 data-t="check"></h2>
-<div class="row"><label>SYS<input id="v0" inputmode="numeric" maxlength="3"></label><label>DIA<input id="v1" inputmode="numeric" maxlength="3"></label><label><span data-t="pulse"></span><input id="v2" inputmode="numeric" maxlength="3"></label></div>
+<div class="row" style="grid-template-columns:1fr 1fr"><label>SYS<input id="v0" inputmode="numeric" maxlength="3"></label><label>DIA<input id="v1" inputmode="numeric" maxlength="3"></label></div>
 <p id="msg" role="status"></p></section>
 <section id="rrbox"><h2 id="rrh"></h2>
 <div class="row"><button id="adult" class="on"></button><button id="child"></button></div>
@@ -67,46 +67,61 @@ hi:["अपना नाम लिखें", "BP मशीन की रीड�
 en:["Enter your name", "BP monitor reading", "📷 Or take a photo", "Fit the whole monitor screen in view, then press the button. The photo is sent to Claude to be read.", "Pulse", "Rotate photo", "Check against the monitor", "Save", "Saved records", "Get records file", "Records stay only on this phone.", "Enter a name first", "Numbers look wrong, copy them from the monitor", "Record saved", "Could not read it. Try again or type the numbers", "No records yet", "This phone could not store it. Get the records file now", "📷 Open live camera", "Close camera", "Reading… please wait", "Got it ✓ Check against the monitor", "Camera did not open. Allow it, or take a photo", "📸 Read the values", "Careful: the screen shows a stored (M/AVG) reading, not a new one", "Automatic reading is not available here. Type the numbers"]};
 const $=id=>document.getElementById(id);
 /* privacy note: data kahan jaata hai */
-for(const[l,v]of Object.entries(window.claude?.use?{
- hi:"रिकॉर्ड इसी फोन में रहते हैं। BP और आधार की फोटो पढ़ने के लिए Claude को भेजी जाती है।",
- cg:"रिकॉर्ड ए फोन मा रहिथे। BP अउ आधार के फोटो पढ़े बर Claude ला भेजे जाथे।",
- en:"Records stay on this phone. BP and Aadhaar photos are sent to Claude to be read."}:{
- hi:"रिकॉर्ड इसी फोन में रहते हैं। हिन्दी में लिखने के लिए मरीज़ का नाम Google को भेजा जाता है।",
- cg:"रिकॉर्ड ए फोन मा रहिथे। हिन्दी मा लिखे बर मरीज के नाम Google ला भेजे जाथे।",
- en:"Records stay on this phone. The patient’s name is sent to Google to write it in Hindi."}))L[l][KEYS.indexOf("local")]=v;
+for(const[l,v]of Object.entries({
+ hi:"रिकॉर्ड फोन और संस्था के सर्वर पर रहते हैं। हिन्दी में लिखने के लिए मरीज़ का नाम Google को भेजा जाता है।",
+ cg:"रिकॉर्ड फोन अउ संस्था के सर्वर मा रहिथे। हिन्दी मा लिखे बर मरीज के नाम Google ला भेजे जाथे।",
+ en:"Records are kept on this phone and the organisation's server. The patient’s name is sent to Google to write it in Hindi."}))L[l][KEYS.indexOf("local")]=v;
 /* Poora Aadhaar kabhi save nahi hota, sirf aakhri 4 ank */
 const maskAadhaar=v=>{const d=v.replace(/\D/g,"");return d.length>=4?"XXXX-XXXX-"+d.slice(-4):""};
-let lang="hi",records=[];
-try{records=JSON.parse(localStorage.getItem("jss-bp")||"[]")}catch(e){}
+let lang="hi";
+try{const l=localStorage.getItem("jss-lang");if(["hi","en","cg"].includes(l))lang=l}catch(e){}
 const t=k=>L[lang][KEYS.indexOf(k)];
 function paint(){
  document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));
  document.querySelectorAll("[data-l]").forEach(b=>b.classList.toggle("on",b.dataset.l===lang));
- const list=$("list");list.textContent="";
+ if(!$("pick"))return;
  const W={hi:["आज के रिकॉर्ड","बदलें","हटाएँ","पक्का हटाएँ?","ठीक"],cg:["आज के रिकॉर्ड","बदलव","हटावव","पक्का हटावव?","ठीक"],en:["Records today","Edit","Delete","Really delete?","OK"]}[lang];
- const now=new Date(),today=[now.getDate(),now.getMonth()+1].map(x=>String(x).padStart(2,"0")).join("-")+"-"+now.getFullYear();
  const mk=(tag,txt,fn)=>{const e=document.createElement(tag);e.textContent=txt;if(fn){e.type="button";e.onclick=fn}return e};
- const store=()=>{try{localStorage.setItem("jss-bp",JSON.stringify(records))}catch(e){$("savemsg").textContent=t("notStored")}$("out").hidden=true;paint()};
- if(records.length){const n=mk("b",`${W[0]}: ${records.filter(r=>r[0]===today).length}`);list.append(n)}
- for(const r of records.slice().reverse()){const d=document.createElement("div"),bar=mk("p","");bar.className="two";bar.style.margin="4px 0 0";
-  const text=mk("span",`${r[0]} ${r[1]} · ${r[2]} · ${r[3]}/${r[4]} · ${r[5]||"--"}${r[6]?" · RR "+r[6]:""}${r[8]?" · "+r[8]:""}`);
-  let sure=false;const del=mk("button",W[2],()=>{if(!sure){sure=true;del.textContent=W[3];return}records.splice(records.indexOf(r),1);store()});
-  const edit=mk("button",W[1],()=>{const f=[2,3,4,5].map(i=>{const x=document.createElement("input");x.value=r[i];x.setAttribute("aria-label",["Name","SYS","DIA","Pulse"][i-2]);if(i>2)x.inputMode="numeric";return x}),err=mk("span","");
-   d.textContent="";d.append(...f,err,mk("button",W[4],()=>{const[nm,sy,di,pu]=f.map(x=>x.value.trim()),S=+sy,D=+di;
-    if(!nm||!(S>=70&&S<=250&&D>=40&&D<=150&&S>D)||(pu&&!(+pu>=30&&+pu<=220))){err.textContent=t(nm?"bad":"needName");return}
-    if(nm!==r[2]&&r[9]){const w=nm.split(/\s+/);r[9].ln=w.length>1?w.pop():"";r[9].fn=w.join(" ");r[9].hfn=r[9].hln=""}
-    r[2]=nm;r[3]=S;r[4]=D;r[5]=pu;store()}))});
-  bar.append(edit,del);d.append(text,bar);list.append(d)}
- if(!records.length)list.textContent=t("none");
+ /* mareez chunna */
+ $("psave").textContent=m("reg");$("pickh").textContent=m("sel");$("find").placeholder=m("find");
+ const p=db.patients[current],box=$("chosen"),res=$("results");box.textContent=res.textContent="";
+ const label=q=>[q.pid,q.name,q.info.gender,q.info.village,q.aadhaar.slice(-4)].filter(Boolean).join(" · ");
+ const has=p&&!p.deleted;box.hidden=!has;$("find").hidden=has;if($("scan"))$("scan").hidden=has;
+ if(has){const bar=mk("div","");bar.className="two";
+  bar.append(mk("button",m("change"),()=>{if((["v0","v1","v2","v3"].some(i=>$(i).value)||rr.value!==""||rr.busy())&&!confirm(m("drop")))return;window.scanStop?.();selectPatient("")}),mk("button",m("edit"),()=>{clearForm();editId=p.id;$("name").value=p.name;$("aadhaar").value=p.aadhaar;for(const k of FIELDS)$("pf-"+k).value=p.info[k]??"";location.hash="register"}));
+  box.append(mk("b","✓ "+label(p)),mk("button","🖨 "+m("preg"),()=>printSlip(p)),bar)}
+ else{const q=$("find").value.trim().toLowerCase();
+  alive("patients").filter(x=>!q||x.pid?.toLowerCase().includes(q)||x.name.toLowerCase().includes(q)||x.aadhaar.slice(-4)===q).sort((a,z)=>z.updated-a.updated).slice(0,6).forEach(x=>res.append(mk("button",label(x),()=>{$("find").value="";selectPatient(x.id)})))}
+ let pv=$("pvit");if(!pv){pv=mk("button","");pv.id="pvit";$("save").after(pv)}
+ const last=db.vitals[lastVital],lp=last&&db.patients[last.patient];pv.hidden=!(lp&&!last.deleted&&!has);pv.textContent="🖨 "+m("pvit");pv.onclick=()=>printSlip(lp,last);
+ document.body.classList.toggle("nopat",!has);$("save").hidden=!has;
+ let bn=$("who");if(!bn){bn=mk("div","");bn.id="who";document.body.append(bn)}
+ bn.textContent=has?`👤 ${p.name} · ${p.pid}`:"";
+ if(!has){res.prepend(mk("p",m("first")));res.firstChild.className="hint"}
+ /* records */
+ const list=$("list");list.textContent="";
+ const all=alive("vitals").sort((a,z)=>z.at-a.at),today=day(Date.now());
+ if(all.length)list.append(mk("b",`${W[0]}: ${all.filter(r=>day(r.at)===today).length}`));
+ for(const r of all.slice(0,200)){const d=document.createElement("div"),bar=mk("p","");bar.className="two";bar.style.margin="4px 0 0";
+  const text=mk("span",`${day(r.at)} ${time(r.at)} · ${db.patients[r.patient]?.pid||""} ${db.patients[r.patient]?.name||"?"} · BP ${r.sys}/${r.dia} · SpO2 ${r.spo2||"--"}% · PR ${r.pulse||"--"}${r.rr?" · RR "+r.rr:""}`);
+  let sure=false;const del=mk("button",W[2],()=>{if(!sure){sure=true;del.textContent=W[3];return}put_("vitals",{...r,deleted:true});paint()});
+  const edit=mk("button",W[1],()=>{const f=["sys","dia","spo2","pulse"].map((k,i)=>{const x=document.createElement("input");x.value=r[k];x.inputMode="numeric";x.setAttribute("aria-label",["SYS","DIA","SpO2","Pulse"][i]);return x}),err=mk("span","");
+   d.textContent="";d.append(...f,err,mk("button",W[4],()=>{const[sy,di,ox,pu]=f.map(x=>x.value.trim()),S=+sy,D=+di;
+    if(!(S>=70&&S<=250&&D>=40&&D<=150&&S>D)||(ox&&!(+ox>=50&&+ox<=100))||(pu&&!(+pu>=30&&+pu<=220))){err.textContent=t("bad");return}
+    put_("vitals",{...r,sys:S,dia:D,spo2:ox,pulse:pu});d.textContent="";paint()}))});
+  const pr=mk("button","🖨",()=>{const q=db.patients[r.patient];if(q)printSlip(q,r)});bar.style.gridTemplateColumns="1fr 1fr 64px";
+  bar.append(edit,del,pr);d.append(text,bar);list.append(d)}
+ if(!all.length)list.textContent=t("none");
+ syncState();
 }
-document.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{lang=b.dataset.l;try{localStorage.setItem("jss-lang",lang)}catch(e){}$("msg").textContent=$("savemsg").textContent="";paint()});
+document.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{lang=b.dataset.l;try{localStorage.setItem("jss-lang",lang)}catch(e){}$("msg").textContent=$("savemsg").textContent=$("pmsg").textContent="";paint()});
 
 /* ---- camera or photo, read by Claude ---- */
 const video=$("video");
 let sample=null,stream=null,photo=null,session=0;
 const ready=window.claude?.use?.("sample").then(x=>sample=x).catch(()=>{});
 function status(k,ok){$("state").textContent=k?t(k):"";$("state").className=ok?"ok":""}
-function clearValues(){for(const n of[0,1,2])$("v"+n).value="";$("msg").textContent=""}
+function clearValues(){for(const n of[0,1])$("v"+n).value="";$("msg").textContent=""}
 function stopCam(){session++;stream?.getTracks().forEach(x=>x.stop());stream=null;video.srcObject=null}
 function closeView(){stopCam();photo=null;$("editor").hidden=true;$("start").hidden=false;$("read").disabled=false;status("")}
 $("start").onclick=async()=>{
@@ -129,7 +144,7 @@ async function readPhoto(blob){
   if(mine!==session)return;
   const num=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi?v:"";
   const s=num(r?.sys,70,250),d=num(r?.dia,40,150);
-  $("v0").value=s;$("v1").value=d;$("v2").value=num(r?.pulse,30,220);
+  $("v0").value=s;$("v1").value=d;
   if(s&&d){status("got",true);if(r.memory===true)$("msg").textContent=t("memory")}else status("unread")
  }catch(e){if(mine!==session)return;status("");$("msg").textContent=t(["not_granted","sampling_disabled","images_unavailable"].includes(e?.code)?"noAI":"unread")}
  $("read").disabled=false;
@@ -148,33 +163,104 @@ $("file").onchange=e=>{const f=e.target.files[0];if(!f)return;closeView();const 
 window.addEventListener("pagehide",stopCam);
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&stream)closeView()});
 
-/* ---- records ---- */
-$("save").onclick=()=>{
-  if(rr.busy()){$("savemsg").textContent={hi:"साँस की गिनती पूरी होने दें, फिर सहेजें",cg:"साँस के गिनती पूरा होन देवव, तेकर बाद सहेजव",en:"Let the breath count finish, then save"}[lang];return}
- const name=$("name").value.trim(),s=+$("v0").value,d=+$("v1").value,p=$("v2").value.trim();
- if(!name){$("savemsg").textContent=t("needName");return}
- if(!(s>=70&&s<=250&&d>=40&&d<=150&&s>d)||(p&&!(+p>=30&&+p<=220))){$("savemsg").textContent=t("bad");return}
+/* ---- data: phone + internal server ---- */
+const FIELDS=["hfn","hln","fn","ln","gender","y","m","d","dob","house","gp","village","tehsil","district","state","father"];
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+let db=load("jss-db",{patients:{},vitals:{},since:0}),current="",editId="";
+const persist=()=>{try{localStorage.setItem("jss-db",JSON.stringify(db));localStorage.setItem("jss-current",JSON.stringify(current));return true}catch(e){return false}};
+const uid=()=>Date.now().toString(36)+"-"+Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,"0")).join("");
+function put_(table,row){row.updated=Date.now();row.dirty=true;db[table][row.id]=row;const ok=persist();sync();return ok}
+const alive=table=>Object.values(db[table]).filter(r=>!r.deleted);
+const M={
+ hi:{ask:"ये रीडिंग इसी मरीज़ की है?",drop:"बिना सहेजी रीडिंग मिट जाएगी। मरीज़ बदलें?",first:"वाइटल्स लेने के लिए पहले Patient ID स्कैन करें या मरीज़ चुनें",done:"सहेजा गया",reg:"पंजीकरण सहेजें",sel:"मरीज़ चुनें",find:"Patient ID, नाम या आधार के आखिरी 4 अंक",preg:"पंजीकरण स्लिप प्रिंट करें",pvit:"वाइटल्स स्लिप प्रिंट करें",nopat:"पहले मरीज़ चुनें या पंजीकरण करें",regd:"पंजीकरण हो गया",change:"बदलें",edit:"जानकारी सुधारें",synced:"सर्वर पर सहेजा ✓",pending:"फोन में सहेजा, सर्वर पर भेजना बाकी",key:"सर्वर का कोड डालें",badkey:"सर्वर कोड गलत है",qr:"QR नहीं पढ़ा गया। नाम, जन्म तारीख और पता कार्ड से मिलाएँ, फिर दोबारा सहेजें दबाएँ",wait:"साँस की गिनती पूरी होने दें, फिर सहेजें"},
+ cg:{ask:"ए रीडिंग एही मरीज के आय?",drop:"बिना सहेजे रीडिंग मेटा जाही। मरीज बदलव?",first:"वाइटल्स लेहे बर पहिली Patient ID स्कैन करव या मरीज चुनव",done:"सहेजे गे",reg:"पंजीकरण सहेजव",sel:"मरीज चुनव",find:"Patient ID, नाम या आधार के आखरी 4 अंक",preg:"पंजीकरण स्लिप छापव",pvit:"वाइटल्स स्लिप छापव",nopat:"पहिली मरीज चुनव या पंजीकरण करव",regd:"पंजीकरण होगे",change:"बदलव",edit:"जानकारी सुधारव",synced:"सर्वर मा सहेजे गे ✓",pending:"फोन मा सहेजे गे, सर्वर मा भेजना बाकी",key:"सर्वर के कोड डारव",badkey:"सर्वर कोड गलत हे",qr:"QR नइ पढ़े गिस। नाम, जनम तारीख अउ पता कार्ड ले मिलावव, तेकर बाद फेर सहेजव दबावव",wait:"साँस के गिनती पूरा होन देवव, तेकर बाद सहेजव"},
+ en:{ask:"Are these readings of this patient?",drop:"Unsaved readings will be erased. Change patient?",first:"Scan the Patient ID or select a patient to take vitals",done:"Saved for",reg:"Save registration",sel:"Select patient",find:"Patient ID, name or last 4 of Aadhaar",preg:"Print registration slip",pvit:"Print vitals slip",nopat:"Select or register a patient first",regd:"Registered",change:"Change",edit:"Edit details",synced:"Saved on server ✓",pending:"Saved on phone, waiting to reach server",key:"Enter server code",badkey:"Wrong server code",qr:"QR not read. Check name, DOB and address against the card, then press Save again",wait:"Let the breath count finish, then save"}};
+const m=k=>M[lang][k];
+
+let syncing=null,again=false,badKey=false;
+function sync(){
+ if(syncing){again=true;return syncing}
+ return syncing=(async()=>{
+  try{do{again=false;
+   let key="";try{key=localStorage.getItem("jss-key")||""}catch(e){}
+   if(!key){if(badKey)return;key=(prompt(m("key"))||"").trim();if(!key){badKey=true;return}try{localStorage.setItem("jss-key",key)}catch(e){}}
+   const dirty=t=>Object.values(db[t]).filter(r=>r.dirty).map(({dirty,...r})=>r);
+   const sent={patients:dirty("patients"),vitals:dirty("vitals")};
+   const res=await fetch("api/sync",{method:"POST",headers:{"Content-Type":"application/json","X-Key":encodeURIComponent(key)},body:JSON.stringify({since:db.since,...sent})});
+   if(res.status===401){try{localStorage.removeItem("jss-key")}catch(e){}badKey=true;alert(m("badkey"));return}
+   if(!res.ok)throw 0;
+   const j=await res.json();
+   for(const t of["patients","vitals"]){
+    for(const r of sent[t]){const cur=db[t][r.id];if(cur&&cur.updated===r.updated)delete cur.dirty}
+    for(const r of j[t])if(!db[t][r.id]?.dirty)db[t][r.id]=r}
+   db.since=j.seq;persist();
+   if(!document.querySelector("#list input"))paint();
+  }while(again)}catch(e){}
+  finally{syncing=null;syncState()}
+ })()}
+function syncState(){const el=$("sync");if(!el)return;const n=[...Object.values(db.patients),...Object.values(db.vitals)].filter(r=>r.dirty).length;el.textContent=n?`${m("pending")} (${n})`:m("synced")}
+addEventListener("online",()=>{badKey=false;sync()});
+setInterval(()=>{if(!document.hidden&&!badKey)sync()},30000);
+
+const clearVitals=()=>{rr.child=false;rr.clear();for(const id of["v0","v1","v2","v3"])$(id).value="";$("rc")?.click();window.oxStop?.();$("msg").textContent=$("savemsg").textContent="";closeView()};
+const clearForm=()=>{editId="";for(const e of document.querySelectorAll("#name,#aadhaar,[id^=pf-]")){e.value="";delete e.dataset.auto}delete $("aadhaar").dataset.qr;delete $("aadhaar").dataset.check};
+window.jssNewForm=()=>{editId=""};
+function selectPatient(id){if(id!==current){clearVitals();lastVital=""}current=id;persist();paint()}
+window.jssAge=()=>{const p=db.patients[current];if(!p)return"";const x=/^(\d\d)\/(\d\d)\/(\d{4})$/.exec(p.info.dob||"");
+ if(!x)return p.info.y??"";const n=new Date();let y=n.getFullYear()-x[3];if(n.getMonth()+1<+x[2]||(n.getMonth()+1===+x[2]&&n.getDate()<+x[1]))y--;return y};
+
+/* Patient ID: JSS-YYMMDD-XXXXXX. Bina network ke bhi har phone alag ID banata hai */
+const newPid=()=>{const n=new Date(),A="23456789ABCDEFGHJKLMNPQRSTUVWXYZ";return"JSS-"+String(n.getFullYear()).slice(2)+two(n.getMonth()+1)+two(n.getDate())+"-"+Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>A[b%32]).join("")};
+let lastVital="";
+function printSlip(p,v){
+ const box=$("printarea");box.textContent="";
+ const add=(tag,txt,to=box)=>{const e=document.createElement(tag);e.textContent=txt;to.append(e);return e};
+ add("h1","जन स्वास्थ्य सहयोग");
+ const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");box.append(svg);
+ JsBarcode(svg,p.pid,{format:"CODE128",width:2,height:55,fontSize:16,margin:10});
+ svg.setAttribute("viewBox",`0 0 ${parseFloat(svg.getAttribute("width"))} ${parseFloat(svg.getAttribute("height"))}`);svg.removeAttribute("width");svg.removeAttribute("height");
+ add("p","Name: "+p.name);
+ add("p",[p.info.gender,p.info.y&&p.info.y+" years"].filter(Boolean).join(", "));
+ if(p.info.village)add("p","Village: "+p.info.village);
+ if(v){add("p","Date: "+day(v.at)+" "+time(v.at));const tb=add("table","");
+  for(const[a,b]of[["BP",v.sys+"/"+v.dia+" mmHg"],["SpO2",v.spo2?v.spo2+" %":"--"],["Pulse",v.pulse?v.pulse+" /min":"--"],["RR",v.rr?v.rr+" /min":"--"]]){const tr=add("tr","",tb);add("td",a,tr);add("td",b,tr)}}
+ else add("p","Registered: "+day(p.created));
+ window.print()}
+function register(){
+ const name=$("name").value.trim(),say=x=>$("pmsg").textContent=x;
+ if(!name){say(t("needName"));return}
  const ad=$("aadhaar");
- if(ad.dataset.check){delete ad.dataset.check;$("savemsg").textContent={hi:"QR नहीं पढ़ा गया। नाम, जन्म तारीख और पता कार्ड से मिलाएँ, फिर दोबारा सहेजें दबाएँ",en:"QR not read. Check name, DOB and address against the card, then press Save again",cg:"QR नइ पढ़े गिस। नाम, जनम तारीख अउ पता कार्ड ले मिलावव, तेकर बाद फेर सहेजव दबावव"}[lang];return}
+ if(ad.dataset.check){delete ad.dataset.check;say(m("qr"));return}
  delete ad.dataset.qr;
- const n=new Date(),two=x=>String(x).padStart(2,"0");
- records.push([`${two(n.getDate())}-${two(n.getMonth()+1)}-${n.getFullYear()}`,`${two(n.getHours())}:${two(n.getMinutes())}`,name,s,d,p,rr.value,rr.child?"Child":"Adult",maskAadhaar($("aadhaar").value),Object.fromEntries([...document.querySelectorAll("[id^=pf-]")].map(e=>[e.id.slice(3),e.value.trim()]))]);document.querySelectorAll("[id^=pf-]").forEach(e=>e.value="");
- let ok=true;try{localStorage.setItem("jss-bp",JSON.stringify(records))}catch(e){ok=false}
- if(ok){ /* Google Sheet mein bhejo */
-  let key="";try{key=localStorage.getItem("jss-key")||""}catch(e){}
-  if(!key){key=(prompt("Secret code daalein")||"").trim();try{localStorage.setItem("jss-key",key)}catch(e){}}
-  const r=records[records.length-1];
-  const extra=Object.fromEntries(["hfn","hln","fn","ln","gender","y","m","d","dob","house","gp","village","tehsil","district","state","father"].map(k=>[k,r[9]?.[k]??""]));
-  fetch("https://script.google.com/macros/s/AKfycbwdiKVJrpugWBMUyDYDw-qv98n8Z9KFndZfG1bqLahMLvMeJm7hoalJDNBm6P6L94AOQg/exec",{method:"POST",body:JSON.stringify({key,record:[...r.slice(0,9),extra]})})
-   .then(x=>x.text()).then(x=>{
-    if(x==="ok")return;
-    if(x==="no"){try{localStorage.removeItem("jss-key")}catch(e){}alert("Secret code galat hai. Ye record Sheet mein nahi gaya, phone mein save hai.")}
-    else alert("Sheet mein save confirm nahi hua. Sheet check karein.")
-   }).catch(()=>alert("Sheet mein save confirm nahi hua. Internet aur Sheet check karein."));
- }
- rr.child=false;rr.clear();for(const id of["name","aadhaar","v0","v1","v2"])$(id).value="";try{sessionStorage.removeItem("jss-name")}catch(e){}closeView();$("savemsg").textContent=t(ok?"saved":"notStored");paint();if(ok)setTimeout(()=>scrollTo({top:0,behavior:"smooth"}),1200);
+ const info=Object.fromEntries(FIELDS.map(k=>[k,$("pf-"+k).value.trim()])),aadhaar=maskAadhaar(ad.value);
+ /* same card + same naam = wahi mareez, duplicate mat banao */
+ const same=aadhaar&&alive("patients").find(p=>p.aadhaar===aadhaar&&p.name.toLowerCase()===name.toLowerCase()&&p.info.dob===info.dob);
+ const old=db.patients[editId]||same;
+ const row={id:old?.id||uid(),pid:old?.pid||newPid(),name,aadhaar:aadhaar||old?.aadhaar||"",info,created:old?.created||Date.now()};
+ if(!put_("patients",row)){say(t("notStored"));return}
+ clearForm();closeView();selectPatient(row.id);say("");$("savemsg").textContent=m("regd")+": "+row.pid;
+ location.hash="vitals";
+}
+
+$("save").onclick=()=>{
+ const say=x=>$("savemsg").textContent=x;
+ if(rr.busy()){say(m("wait"));return}
+ const p=db.patients[current];
+ if(!p||p.deleted){say(m("nopat"));return}
+ const s=+$("v0").value,d=+$("v1").value,pu=$("v2").value.trim(),ox=$("v3").value.trim();
+ if(!(s>=70&&s<=250&&d>=40&&d<=150&&s>d)||(pu&&!(+pu>=30&&+pu<=220))){say(t("bad"));return}
+ if(ox&&!(+ox>=50&&+ox<=100)){say(t("bad"));return}
+ if(!confirm(`${m("ask")}\n\n${p.name}\n${p.pid}\n${[p.info.gender,p.info.y&&p.info.y+" y",p.info.village].filter(Boolean).join(", ")}\n\nBP ${s}/${d}\nSpO2 ${ox||"--"}   PR ${pu||"--"}   RR ${rr.value||"--"}`))return;
+ const vid=uid();
+ const ok=put_("vitals",{id:vid,patient:p.id,at:Date.now(),sys:s,dia:d,spo2:ox,pulse:pu,rr:String(rr.value),group:rr.child?"Child":"Adult"});
+ if(!ok){say(t("notStored"));return}
+ selectPatient("");lastVital=vid;say(`${m("done")}: ${p.name} (${p.pid})`);paint();
 };
-const csvText=()=>"\ufeffDate,Time,Name,SYS,DIA,Pulse,RR,Age group,Aadhaar,मरीज़ का नाम,मरीज़ का उपनाम,First Name,Last Name,Gender,Age: Years,Months,Days,Date of Birth,\"House No., Street\",Gram Panchayat,Village,Tehsil,District,State,Father's/Husband's Name\n"+records.map(r=>[...Array.from({length:9},(_,i)=>r[i]??""),...["hfn", "hln", "fn", "ln", "gender", "y", "m", "d", "dob", "house", "gp", "village", "tehsil", "district", "state", "father"].map(k=>r[9]?.[k]??"")].map(v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'}).join(",")).join("\n");
+
+const two=x=>String(x).padStart(2,"0");
+const day=ms=>{const n=new Date(ms);return`${two(n.getDate())}-${two(n.getMonth()+1)}-${n.getFullYear()}`};
+const time=ms=>{const n=new Date(ms);return`${two(n.getHours())}:${two(n.getMinutes())}`};
+const csvText=()=>"\ufeffDate,Time,Name,Patient ID,SYS,DIA,SpO2,Pulse,RR,Age group,Aadhaar,मरीज़ का नाम,मरीज़ का उपनाम,First Name,Last Name,Gender,Age: Years,Months,Days,Date of Birth,\"House No., Street\",Gram Panchayat,Village,Tehsil,District,State,Father's/Husband's Name\n"+alive("vitals").sort((a,z)=>a.at-z.at).map(v=>{const p=db.patients[v.patient]||{name:"",info:{}};return[day(v.at),time(v.at),p.name,p.pid,v.sys,v.dia,v.spo2,v.pulse,v.rr,v.group,p.aadhaar,...FIELDS.map(k=>p.info[k])].map(x=>{x=String(x??"");if(/^[=+\-@\t\r]/.test(x))x="'"+x;return'"'+x.replace(/"/g,'""')+'"'}).join(",")}).join("\n");
 let downloads=null;
 window.claude?.use?.("downloads").then(d=>downloads=d);
 $("csv").onclick=async()=>{
@@ -274,7 +360,6 @@ function readPixels(p,W,H){
  }
  const all=Object.values(seen).sort((a,z)=>z.n-a.n);
  const best=all[0]&&all[0].n>=2&&!(all[1]&&all[1].n===all[0].n)?all[0]:null;
- if(best)best.pulse=zoomPulse(g,W,H,best.d)||best.pulse;
  return best;
 }
 
@@ -325,10 +410,10 @@ function collector(){const seen={};let got=null,wait=0;return r=>{
  if(r){const k=r.sys+"/"+r.dia,v=seen[k]||(seen[k]={n:0,p:{},sys:r.sys,dia:r.dia});v.n++;if(r.pulse)v.p[r.pulse]=(v.p[r.pulse]||0)+1;if(v.n>=2)got=v}
  if(!got)return null;
  const p=Object.entries(got.p).sort((a,z)=>z[1]-a[1]),clear=p[0]&&!(p[1]&&p[1][1]===p[0][1]);
- return (clear&&p[0][1]>=2)||++wait>24?{sys:got.sys,dia:got.dia,pulse:clear?p[0][0]:"",ready:true}:{sys:got.sys,dia:got.dia,pulse:clear?p[0][0]:""}}}
+ return true?{sys:got.sys,dia:got.dia,pulse:clear?p[0][0]:"",ready:true}:{sys:got.sys,dia:got.dia,pulse:clear?p[0][0]:""}}}
 const guide=document.createElement("div");guide.style.cssText="position:absolute;left:12.5%;top:12.5%;width:75%;height:75%;box-sizing:border-box;border:3px dashed #39ff88;border-radius:12px;pointer-events:none";
 function fit(){stage.style.width="min(100%, 45vh)";stage.style.aspectRatio="3 / 4";stage.hidden=false;if(!guide.parentNode)stage.append(guide);guide.hidden=video.hidden}
-function fill(s,d,p){$("v0").value=s;$("v1").value=d;$("v2").value=p;$("msg").textContent=""}
+function fill(s,d){$("v0").value=s;$("v1").value=d;$("msg").textContent=""}
 function halt(){run++;clearTimeout(timer);stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;torch.hidden=true}
 function close(){halt();stage.hidden=true;E("rc").hidden=E("ra").hidden=true;E("r1").hidden=false;say("")}
 function done(r){video.pause();halt();fill(r.sys,r.dia,r.pulse);say(6);E("ra").hidden=false;navigator.vibrate?.(150)}
@@ -354,38 +439,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden&&stream)clo
 words();
 })();
 </script>
-<script>
-/* Patient ID: barcode / QR scan, phone ke andar hi */
-(()=>{
-const el=id=>document.getElementById(id),btn=el("scan"),v=el("scanv");
-const T={hi:["ID स्कैन करें","स्कैन बंद करें","बारकोड को कैमरे के सामने रखें","ID मिल गई ✓","इस फोन/ब्राउज़र में स्कैन नहीं चलता","कैमरा नहीं खुला"],
-cg:["ID स्कैन करव","स्कैन बंद करव","बारकोड ला कैमरा के आगू रखव","ID मिल गे ✓","ए फोन/ब्राउज़र मा स्कैन नइ चलय","कैमरा नइ खुलिस"],
-en:["Scan ID","Stop scanning","Hold the barcode in front of the camera","ID scanned ✓","Scanning is not supported on this phone/browser","Could not open camera"]};
-let stream=null,run=0,msg="";
-const say=i=>{msg=i;el("scanmsg").textContent=i===""?"":T[lang][i]};
-const label=()=>{btn.innerHTML='<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M7 8v8M10 8v8M14 8v8M17 8v8"/></svg><span></span>';btn.lastChild.textContent=T[lang][stream?1:0];btn.style.cssText="display:flex;align-items:center;justify-content:center;gap:10px;font-size:1.1rem";say(msg)};
-function stop(){run++;stream?.getTracks().forEach(t=>t.stop());stream=null;v.srcObject=null;v.hidden=true;label()}
-btn.onclick=async()=>{
- if(stream){stop();say("");return}
- if(!("BarcodeDetector"in window)){say(4);return}
- el("rc")?.click();stop();const mine=run;
- try{const det=new BarcodeDetector();
-  const got=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});
-  if(mine!==run){got.getTracks().forEach(t=>t.stop());return}
-  stream=got;v.srcObject=got;v.hidden=false;await v.play();label();say(2);
-  const tick=async()=>{if(mine!==run)return;
-   let code="";try{code=(await det.detect(v))[0]?.rawValue?.trim()||""}catch(e){}
-   if(mine!==run)return;
-   if(code){el("name").value=code.slice(0,60);el("name").dispatchEvent(new Event("input"));navigator.vibrate?.(150);stop();say(3);return}
-   setTimeout(tick,150)};tick()}
- catch(e){stop();say(5)}};
-el("r1")?.addEventListener("click",()=>{stop();say("")});
-el("save").addEventListener("click",()=>{stop();say("")});
-document.addEventListener("visibilitychange",()=>{if(document.hidden&&stream){stop();say("")}});
-document.querySelectorAll("[data-l]").forEach(b=>b.addEventListener("click",label));
-label();
-})();
-</script>
+
 
 <script>
 /* Aadhaar: card frame mein aate hi apne aap scan */
@@ -395,6 +449,7 @@ const T={hi:["🪪 आधार स्कैन करें","स्कैन �
 cg:["🪪 आधार स्कैन करव","स्कैन बंद करव","📁 आधार के फोटो खींचव","आधार नंबर (आखरी 4 अंक सेव होही)","कार्ड ला हरियर निशान के भीतर रखव","तियार होवत हे…","पढ़ लेहे गे ✓ कार्ड ले मिलावव","पूरा नइ पढ़िस, कार्ड देख के भरव","कैमरा नइ खुलिस","स्कैनर लोड नइ होइस, इंटरनेट देखव"," (फोटो Claude ला भेजे जाही)","QR पढ़ लेहे गे ✓ अब आगू के भाग देखावव","आगू के पढ़ लेहे गे ✓ अब पाछू (QR) देखावव","1/2 आगू के भाग: कार्ड थिर धरव (या फोटो ला छुवव)","✓ आगू के होगे। अब कार्ड पलटव","साफ नइ आइस। थोरिक लकठा लावव अउ थिर धरव","2/2 पाछू के भाग: QR लकठा अउ थिर धरव","✓ पाछू के होगे। अब आगू के भाग देखावव","आगू अउ पाछू अलग-अलग कार्ड के आय। फेर स्कैन करव"],
 en:["🪪 Scan Aadhaar","Stop scanning","📁 Take Aadhaar photo","Aadhaar number (last 4 digits are saved)","Hold the card inside the green outline","Getting ready…","Read ✓ Check against the card","Not fully read, fill from the card","Camera did not open","Scanner did not load, check internet"," (photo is sent to Claude)","QR read ✓ Now show the front","Front read ✓ Now show the back (QR)","1/2 Front: hold the card still (or tap the picture)","✓ Front done. Now turn the card over","Not clear. Move a bit closer and hold still","2/2 Back: keep the QR close and still","✓ Back done. Now show the front","Front and back are of different cards. Scan again"]};
 let stream=null,run=0,msg="",worker=null,loading=null;
+const abs=p=>new URL(p,document.baseURI).href,OCR={workerPath:abs("vendor/worker.min.js"),corePath:abs("vendor/core"),langPath:abs("vendor/lang")};
 const inClaude=!!window.claude?.use;
 const tx=i=>T[lang][i];
 const say=i=>{msg=i;el("ad-msg").textContent=i===""?"":tx(i)+(inClaude&&i===4?tx(10):"")};
@@ -461,7 +516,7 @@ let zx=null,det=null;
 async function readQR(c){
  try{if("BarcodeDetector"in window){det??=new BarcodeDetector({formats:["qr_code"]});const t=(await det.detect(c))[0]?.rawValue;if(isQR(t))return t}}catch(e){}
  if(inClaude)return"";
- try{zx??=new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/zxing-wasm@2.1.0/dist/iife/reader/index.js";s.onload=ok;s.onerror=no;document.head.append(s)});await zx;
+ try{zx??=new Promise((ok,no)=>{const s=document.createElement("script");s.src="vendor/zxing.js";s.onload=()=>{ZXingWASM.setZXingModuleOverrides({locateFile:f=>new URL("vendor/"+f,document.baseURI).href});ok()};s.onerror=no;document.head.append(s)});await zx;
   const t=(await ZXingWASM.readBarcodes(c.getContext("2d").getImageData(0,0,c.width,c.height),{formats:["QRCode"],tryHarder:true}))[0]?.text;return isQR(t)?t:""}catch(e){zx=null;return""}}
 function stop(){run++;stream?.getTracks().forEach(t=>t.stop());stream=null;v.srcObject=null;stage.hidden=true;words()}
 function finish(num,name,ok){fill(num,name);stop();say(ok?6:7);navigator.vibrate?.(150)}
@@ -469,8 +524,8 @@ function finish(num,name,ok){fill(num,name);stop();say(ok?6:7);navigator.vibrate
 /* OCR phone ke andar hi (Tesseract.js) */
 function engine(){
  return loading??=new Promise((ok,no)=>{const s=document.createElement("script");
-  s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";s.onload=ok;s.onerror=no;document.head.append(s)})
- .then(()=>Tesseract.createWorker("eng")).then(async w=>{await w.setParameters({tessedit_pageseg_mode:"3"});worker=w})
+  s.src="vendor/tesseract.min.js";s.onload=ok;s.onerror=no;document.head.append(s)})
+ .then(()=>Tesseract.createWorker("eng",1,OCR)).then(async w=>{await w.setParameters({tessedit_pageseg_mode:"3"});worker=w})
  .catch(e=>{loading=null;throw e})}
 /* sirf wahi hissa jo screen par dikh raha hai */
 function grab(src,W,H,crop,out=1280){
@@ -572,9 +627,9 @@ function apply(o){
  fill(o.num,o.name);
  put("hfn",o.hfn);put("hln",o.hln);setDob(o.dob);setGender(o.gender);
  for(const k of ADDR)put(k,o[k])}
-const clearPatient=()=>{resetMark();document.querySelectorAll("#name,#aadhaar,[id^=pf-]").forEach(e=>e.value="")};
+const clearPatient=()=>{resetMark();window.jssNewForm?.();document.querySelectorAll("#name,#aadhaar,[id^=pf-]").forEach(e=>e.value="")};
 /* naya mareez: purani pehchaan, QR mark, BP aur RR saaf */
-const newPatient=()=>{const had=[...document.querySelectorAll("#name,#aadhaar,[id^=pf-]")].some(e=>e.value);clearPatient();if(had){for(const i of[0,1,2])el("v"+i).value="";el("msg").textContent=el("savemsg").textContent="";rr.child=false;rr.clear()}};
+const newPatient=()=>{const had=[...document.querySelectorAll("#name,#aadhaar,[id^=pf-]")].some(e=>e.value);clearPatient();if(had)window.jssNewForm?.()};
 /* QR nahi mila to OCR data ko save se pehle card se milana zaroori */
 function mark(qr){const a=el("aadhaar");if(qr){a.dataset.qr="1";delete a.dataset.check}else if(!a.dataset.qr)a.dataset.check="1"}
 function resetMark(){const a=el("aadhaar");delete a.dataset.qr;delete a.dataset.check}
@@ -586,7 +641,7 @@ async function readHindi(src,lines,name){
  const l=(lines||[]).find(l=>name&&l.text.includes(name));if(!l)return{};
  const ws=l.words.filter(w=>parts.includes(w.text));if(!ws.length)return{};
  const x=ws[0].bbox.x0,W=ws.at(-1).bbox.x1-x,y=Math.min(...ws.map(w=>w.bbox.y0)),h=Math.max(...ws.map(w=>w.bbox.y1))-y;
- if(!hindi){hindi=await Tesseract.createWorker("hin");await hindi.setParameters({tessedit_pageseg_mode:"7"})}
+ if(!hindi){hindi=await Tesseract.createWorker("hin",1,OCR);await hindi.setParameters({tessedit_pageseg_mode:"7"})}
  let best=null;
  for(const[up,hh,H]of HCROP){
   const sw=Math.max(W*1.25,h*6),sh=h*hh,c=document.createElement("canvas");c.height=H+40;c.width=Math.round(sw*H/sh)+40;
@@ -653,7 +708,7 @@ el("ad-file").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)ret
    apply(o);mark(!!(q&&await decodeQR(q)));
    finish("","",!!(q||complete(o)))}catch(x){if(mine===run)say(7)}};
  i.src=URL.createObjectURL(f)};
-for(const id of["scan","start","r1","save"])el(id)?.addEventListener("click",()=>{if(stream||msg!==""){stop();say("")}});
+for(const id of["scan","start","r1","save","psave"])el(id)?.addEventListener("click",()=>{if(stream||msg!==""){stop();say("")}});
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&stream){stop();say("")}});
 document.querySelectorAll("[data-l]").forEach(b=>b.addEventListener("click",words));
 words();
@@ -699,11 +754,6 @@ box.append(full("पूरा नाम / Full name *",g("name")),lab("fn"),lab(
 sec.append(box);old.remove();
 for(const k of["fn","ln"])g("pf-"+k).addEventListener("input",()=>{g("name").value=(g("pf-fn").value+" "+g("pf-ln").value).trim();g("name").dispatchEvent(new Event("input"))});
 const nav=document.createElement("nav");nav.id="nav";document.body.append(nav);
-const N={hi:["मरीज़","BP","साँस","रिकॉर्ड"],cg:["मरीज","BP","साँस","रिकॉर्ड"],en:["Patient","BP","Breathing","Records"]};
-const go=[()=>sec,()=>g("r0")?.closest("section")||g("start").closest("section"),()=>g("rrbox"),()=>g("list").closest("section")];
-["🧑","🩺","🫁","📋"].forEach((ic,i)=>{const b=document.createElement("button");b.innerHTML=`<span aria-hidden="true">${ic}</span><em style="font-style:normal"></em>`;b.onclick=()=>go[i]().scrollIntoView({behavior:"smooth"});nav.append(b)});
-const words=()=>nav.querySelectorAll("em").forEach((e,i)=>e.textContent=N[lang][i]);
-document.querySelectorAll("[data-l]").forEach(b=>b.addEventListener("click",words));words();
 })();
 </script>
 
@@ -763,7 +813,7 @@ box.setAttribute("role","status");box.style.cssText="margin:0;padding:10px;borde
 const A={hi:["बहुत ज़्यादा BP! दोबारा नापें और तुरंत डॉक्टर को बताएँ","BP ज़्यादा है। 5 मिनट आराम के बाद दोबारा नापें"],
 cg:["BP बहुत जादा हे! फेर नापव अउ तुरते डॉक्टर ला बतावव","BP जादा हे। 5 मिनट सुसता के फेर नापव"],
 en:["Very high BP! Measure again and tell the doctor now","BP is high. Rest 5 minutes and measure again"]};
-setInterval(()=>{const s=+g("v0").value,d=+g("v1").value,y=g("pf-y").value,child=y!==""&&+y<18;
+setInterval(()=>{const s=+g("v0").value,d=+g("v1").value,y=String(window.jssAge?.()??""),child=y!==""&&+y<18;
  const lv=child?-1:s>=180||d>=110?0:s>=140||d>=90?1:-1;box.hidden=lv<0;if(lv<0)return;
  const m=A[lang][lv];if(box.textContent!==m)box.textContent=m;box.style.background=lv?"#ffe082":"#b71c1c";box.style.color=lv?"#212529":"#fff"},300);
 const ids=["name","fn","ln","hfn","hln","gender","dob","y","m","d","father","aadhaar","house","village","gp","tehsil","district","state"];
@@ -774,16 +824,212 @@ const words=()=>{const w=L2[lang].split("|");ids.forEach((k,i)=>g(k==="name"||k=
 document.querySelectorAll("[data-l]").forEach(b=>b.addEventListener("click",words));words();
 })();
 </script>
-<style>body.rec main>section:not(#recbox),body:not(.rec) #recbox{display:none!important}</style>
+<section id="oxbox"><h2 id="oxh"></h2>
+<button class="main" id="oxopen" type="button"></button>
+<div id="oxstage" hidden style="position:relative;aspect-ratio:4/3;background:#111;border-radius:10px;overflow:hidden"><video id="oxv" muted playsinline style="width:100%;height:100%;object-fit:cover"></video><div style="position:absolute;left:10%;top:15%;width:80%;height:70%;box-sizing:border-box;border:3px dashed #39ff88;border-radius:12px"></div></div>
+<p id="oxs" role="status" style="margin:0;text-align:center;font-weight:700;color:var(--navy)"></p>
+<label class="btn" for="oxf" id="oxpick"></label><input type="file" id="oxf" accept="image/*" capture="environment" hidden>
+<div class="row" style="grid-template-columns:1fr 1fr"><label>SpO2 %<input id="v3" inputmode="numeric" maxlength="3"></label><label><span data-t="pulse"></span><input id="v2" inputmode="numeric" maxlength="3"></label></div>
+<p id="oxwarn" role="status" hidden style="margin:0;padding:10px;border-radius:10px;text-align:center;font-weight:700"></p></section>
 <script>
-/* Records alag page par (#records), phone ka Back button bhi kaam karta hai */
+/* Pulse oximeter: SpO2 + pulse. Phone/server ke andar hi padhta hai */
 (()=>{
-const g=id=>document.getElementById(id),btns=[...document.querySelectorAll("#nav button")],go=btns.map(b=>b.onclick);
-function show(){const on=location.hash==="#records";if(on===document.body.classList.contains("rec"))return;
- if(on){g("stop").click();g("rc")?.click();if(!g("ad-stage").hidden)g("ad-btn").click();if(!g("scanv").hidden)g("scan").click()}
- document.body.classList.toggle("rec",on);scrollTo(0,0)}
-btns.forEach((b,i)=>b.onclick=()=>{if(i===3){location.hash="records";show()}else{if(location.hash==="#records"){location.hash="";show()}go[i]()}});
-addEventListener("hashchange",show);show();
+const g=id=>document.getElementById(id),v=g("oxv"),stage=g("oxstage");
+g("rrbox").before(g("oxbox"));
+const T={hi:["पल्स ऑक्सीमीटर (SpO2)","📷 ऑक्सीमीटर पढ़ें","कैमरा बंद करें","📁 ऑक्सीमीटर की फोटो लें","स्क्रीन सीधी रखें, हरे निशान के अंदर","पढ़ रहा है… स्थिर रखें","पढ़ लिया ✓ मशीन से मिलाएँ","पढ़ा नहीं गया, अंक खुद लिखें","कैमरा नहीं खुला","SpO2 बहुत कम है! दोबारा जाँचें और तुरंत डॉक्टर को बताएँ","SpO2 कम है। उंगली ठीक से लगाकर दोबारा नापें"],
+cg:["पल्स ऑक्सीमीटर (SpO2)","📷 ऑक्सीमीटर पढ़व","कैमरा बंद करव","📁 ऑक्सीमीटर के फोटो खींचव","स्क्रीन सीधा रखव, हरियर निशान के भीतर","पढ़त हे… थिर धरव","पढ़ लेहे गे ✓ मशीन ले मिलावव","पढ़े नइ गिस, अंक खुद लिखव","कैमरा नइ खुलिस","SpO2 बहुत कम हे! फेर जाँचव अउ तुरते डॉक्टर ला बतावव","SpO2 कम हे। अंगरी ठीक से लगा के फेर नापव"],
+en:["Pulse oximeter (SpO2)","📷 Read oximeter","Close camera","📁 Take oximeter photo","Keep the screen upright inside the green outline","Reading… hold still","Read ✓ Check against the device","Could not read, type the numbers","Camera did not open","SpO2 is very low! Recheck and tell the doctor now","SpO2 is low. Refit the finger clip and measure again"]};
+let stream=null,run=0,msg="",loading=null,worker=null;
+const say=i=>{msg=i;g("oxs").textContent=i===""?"":T[lang][i]};
+const words=()=>{g("oxh").textContent=T[lang][0];g("oxopen").textContent=T[lang][stream?2:1];g("oxpick").textContent=T[lang][3];say(msg)};
+function stop(){run++;stream?.getTracks().forEach(t=>t.stop());stream=null;v.srcObject=null;stage.hidden=true;words()}
+window.oxStop=()=>{stop();say("")};
+const abs=p=>new URL(p,document.baseURI).href;
+function engine(){return loading??=(window.Tesseract?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement("script");s.src="vendor/tesseract.min.js";s.onload=ok;s.onerror=no;document.head.append(s)}))
+ .then(()=>Tesseract.createWorker("eng",1,{workerPath:abs("vendor/worker.min.js"),corePath:abs("vendor/core"),langPath:abs("vendor/lang")}))
+ .then(async w=>{await w.setParameters({tessedit_pageseg_mode:"11",tessedit_char_whitelist:"0123456789"});worker=w}).catch(e=>{loading=null;throw e})}
+/* screen ka hissa -> safed par kaale akshar (oximeter ki screen aksar kaali hoti hai) */
+function prepare(src,W,H,part){
+ /* part 1 = poori photo; warna camera ke hare box wala hissa */
+ const bw=Math.min(W,H*4/3),sw=part===1?W:bw*part,sh=part===1?H:bw*.75*part*.875,c=document.createElement("canvas");c.width=480;c.height=Math.round(480*sh/sw);
+ const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(src,(W-sw)/2,(H-sh)/2,sw,sh,0,0,c.width,c.height);
+ const im=x.getImageData(0,0,c.width,c.height),p=im.data,n=c.width*c.height,gray=new Uint8Array(n);let sum=0;
+ for(let i=0;i<n;i++){gray[i]=Math.max(p[4*i],p[4*i+1],p[4*i+2]);sum+=gray[i]}
+ if(sum/n<128)for(let i=0;i<n;i++)gray[i]=255-gray[i];
+ for(let i=0;i<n;i++)p[4*i]=p[4*i+1]=p[4*i+2]=gray[i];
+ x.putImageData(im,0,0);return{c,gray}}
+/* do sabse bade number: pehla (upar ya baayen) SpO2, doosra pulse */
+function choose(list){
+ const max=Math.max(0,...list.map(q=>q.h));
+ const big=list.filter(q=>q.h>.6*max&&/^\d{2,3}$/.test(q.t)).sort((a,z)=>z.h-a.h).slice(0,2);
+ if(big.length<2)return null;
+ big.sort((a,z)=>Math.abs(a.y-z.y)<.5*max?a.x0-z.x0:a.y-z.y);
+ const s=+big[0].t,p=+big[1].t;return s>=50&&s<=100&&p>=30&&p<=220?s+"/"+p:null}
+/* sabse zyada milne wala; barabari ho to kuch nahi */
+const agree=a=>{const n={};for(const k of a)if(k)n[k]=(n[k]||0)+1;const b=Object.entries(n).sort((x,z)=>z[1]-x[1]);return b[0]&&!(b[1]&&b[1][1]===b[0][1])?{k:b[0][0],n:b[0][1]}:null};
+async function textRead(c){
+ const d=(await worker.recognize(c,{},{blocks:true})).data,groups=[];
+ /* Tesseract kabhi "96 81" ko ek shabd maan leta hai: akshar ke beech ki jagah se alag karo */
+ for(const l of(d.blocks||[]).flatMap(b=>b.paragraphs.flatMap(p=>p.lines))){let q=null;
+  for(const ch of l.words.flatMap(w=>w.symbols)){const b=ch.bbox,h=b.y1-b.y0;
+   if(q&&b.x0-q.x1<.6*Math.max(h,q.h)&&Math.abs(b.y0-q.y)<.4*q.h){q.t+=ch.text;q.x1=b.x1;q.h=Math.max(q.h,h)}
+   else groups.push(q={t:ch.text,h,y:b.y0,x0:b.x0,x1:b.x1})}}
+ return choose(groups)}
+/* pehle 7-segment reader; na chale tabhi Tesseract (do tarah se same aana zaroori) */
+async function readFrame(src,W,H,part){
+ const{c,gray}=prepare(src,W,H,part),I=integral(gray,c.width,c.height);
+ const seg=agree([[25,2],[25,5],[35,3],[18,4],[35,6]].map(([C,r])=>choose(rowsAt(gray,I,c.width,c.height,C,r,0,.9))));
+ if(seg)return seg.k;
+ await engine();
+ const one=await textRead(c);if(!one)return null;
+ const x=c.getContext("2d"),im=x.getImageData(0,0,c.width,c.height);
+ for(let i=0;i<im.data.length;i+=4)im.data[i]=im.data[i+1]=im.data[i+2]=im.data[i]<128?0:255;
+ x.putImageData(im,0,0);
+ return await textRead(c)===one?one:null}
+function fill(k){const[s,p]=k.split("/");g("v3").value=s;g("v2").value=p;stop();say(6);navigator.vibrate?.(150)}
+const clear=()=>{g("v2").value=g("v3").value=""};
+g("oxopen").onclick=async()=>{
+ if(stream){stop();say("");return}
+ g("rc")?.click();g("stop").click();clear();stop();const mine=run;say(4);
+ try{const got=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1280},height:{ideal:960}}});
+  if(mine!==run){got.getTracks().forEach(t=>t.stop());return}
+  stream=got;v.srcObject=got;stage.hidden=false;await v.play();words();say(4)}catch(e){stop();say(8);return}
+ const seen={},since=Date.now();engine().catch(()=>{});
+ while(mine===run){
+  await new Promise(r=>setTimeout(r,250));
+  if(mine!==run||!v.videoWidth)continue;
+  let k=null;try{k=await readFrame(v,v.videoWidth,v.videoHeight,.8)}catch(e){}
+  if(mine!==run)return;
+  if(k){seen[k]=(seen[k]||0)+1;if(seen[k]>=3){fill(k);return}say(5)}
+  if(Date.now()-since>30000){stop();say(7);return}}};
+g("oxf").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;g("rc")?.click();stop();clear();const mine=run,i=new Image();say(5);
+ i.onload=async()=>{URL.revokeObjectURL(i.src);
+  let k=null;try{k=await readFrame(i,i.naturalWidth,i.naturalHeight,1)}catch(x){}
+  if(mine!==run)return;
+  if(k)fill(k);else say(7)};
+ i.src=URL.createObjectURL(f)};
+setInterval(()=>{const s=+g("v3").value,w=g("oxwarn"),lv=!s?-1:s<90?9:s<95?10:-1;w.hidden=lv<0;if(lv<0)return;
+ if(w.textContent!==T[lang][lv])w.textContent=T[lang][lv];w.style.background=lv===9?"#b71c1c":"#ffe082";w.style.color=lv===9?"#fff":"#212529"},300);
+for(const id of["r1","ra","rf","start","file"])g(id)?.addEventListener("click",()=>{if(stream||msg!==""){stop();say("")}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&stream){stop();say("")}});
+document.querySelectorAll("[data-l]").forEach(b=>b.addEventListener("click",words));words();
 })();
 </script>
+<style>main>section[data-page]{display:none}body[data-view=register] section[data-page=register],body[data-view=vitals] section[data-page=vitals],body[data-view=records] section[data-page=records]{display:grid}
+#nav{grid-template-columns:repeat(3,1fr)}#nav button.on{background:#e3eefb;color:var(--navy)}#sync{margin:0;text-align:center;font-size:13px;color:var(--muted)}#results{display:grid;gap:6px}</style>
+<script>
+/* Teen alag page: #register, #vitals, #records. Phone ka Back button kaam karta hai */
+(()=>{
+const g=id=>document.getElementById(id),main=document.querySelector("main");
+const reg=g("name").closest("section"),rec=g("list").closest("section");
+for(const x of main.querySelectorAll(":scope>section"))x.dataset.page=x===reg?"register":x===rec?"records":"vitals";
+const msg=document.createElement("p");msg.id="pmsg";msg.setAttribute("role","status");msg.style.cssText="margin:0;text-align:center;font-weight:700;color:var(--warn)";
+const btn=document.createElement("button");btn.id="psave";btn.type="button";btn.className="save";reg.append(msg,btn);
+const pick=document.createElement("section");pick.id="pick";pick.dataset.page="vitals";
+pick.innerHTML='<h2 id="pickh"></h2><div id="chosen" style="display:grid;gap:8px"></div><input id="find" autocomplete="off"><div id="results"></div>';
+main.querySelector("section").before(pick);
+const sy=document.createElement("p");sy.id="sync";sy.setAttribute("role","status");main.append(sy);
+btn.addEventListener("click",()=>{g("ad-stage").hidden||g("ad-btn").click();g("scanv").hidden||g("scan").click();register()});
+g("find").addEventListener("input",paint);
+const VIEWS=["register","vitals","records"];
+function show(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"register";
+ if(document.body.dataset.view===v)return;
+ if(v!=="vitals"){g("stop").click();g("rc")?.click();window.oxStop?.();rr.busy()&&rr.clear()}
+ if(v!=="register"){g("ad-stage").hidden||g("ad-btn").click()}
+ if(v!=="vitals")window.scanStop?.();
+ document.body.dataset.view=v;nav.querySelectorAll("button").forEach((b,i)=>b.classList.toggle("on",VIEWS[i]===v));paint();scrollTo(0,0)}
+const nav=g("nav");nav.textContent="";
+const N={hi:["पंजीकरण","वाइटल्स","रिकॉर्ड"],cg:["पंजीकरण","वाइटल्स","रिकॉर्ड"],en:["Registration","Vitals","Records"]};
+["🧑","🩺","📋"].forEach((ic,i)=>{const b=document.createElement("button");b.innerHTML=`<span aria-hidden="true">${ic}</span><em style="font-style:normal"></em>`;b.onclick=()=>{location.hash=VIEWS[i];show()};nav.append(b)});
+const words=()=>nav.querySelectorAll("em").forEach((e,i)=>e.textContent=N[lang][i]);
+document.querySelectorAll("[data-l]").forEach(b=>b.addEventListener("click",words));words();
+addEventListener("hashchange",show);show();sync();
+})();
+</script>
+<style>
+/* desktop / laptop */
+@media (min-width:900px){
+ body{padding-bottom:0}
+ header{padding:12px}header img{height:60px}
+ main{max-width:1040px;gap:18px;padding-block:18px}
+ #nav{position:sticky;top:0;bottom:auto;display:flex;justify-content:center;gap:12px;border-top:0;border-bottom:1px solid var(--line);padding:8px}
+ #nav button{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 24px;font-size:16px}
+ #langs{justify-self:end;width:420px}
+ .grp{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #ad-btn,#ad-stage,#ad-msg,#ad-pick,#scan,#scanv,#scanmsg,#psave{width:100%;max-width:520px;justify-self:center;box-sizing:border-box}
+ body[data-view=vitals] main{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ body[data-view=vitals] #langs,body[data-view=vitals] :is(#pick,#rrbox,#savebox,#sync){grid-column:1/-1}
+ #rrbox>*,#savebox>*{width:100%;max-width:520px;justify-self:center;box-sizing:border-box}
+ #oxstage,#stage{width:100%!important;max-width:440px;justify-self:center}
+ #list{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+ #list>b{grid-column:1/-1}
+}
+</style>
+<script>
+(()=>{
+const g=id=>document.getElementById(id);
+/* desktop par menu upar; phone par CSS use neeche hi rakhta hai */
+document.querySelector("header").after(g("nav"));
+/* BP camera aur BP ke ank ek hi card mein */
+const cam=g("r0")?.closest("section"),val=g("v0").closest("section");
+if(cam&&cam!==val){[...val.children].filter(x=>x.tagName!=="H2").forEach(x=>cam.append(x));val.remove()}
+/* langs bar <div> vitals grid mein poori chaudai le; keyboard se saans ginna */
+g("rrtap").addEventListener("keydown",e=>{if((e.key===" "||e.key==="Enter")&&!e.repeat){e.preventDefault();g("rrtap").dispatchEvent(new PointerEvent("pointerdown",{cancelable:true}))}});
+})();
+</script>
+<script>
+/* Patient ID ka barcode: camera se (phone ke andar hi), ya USB scanner / type karke Enter */
+(()=>{
+const el=id=>document.getElementById(id),btn=el("scan"),v=el("scanv");
+el("find").after(btn,v,el("scanmsg"));
+const T={hi:["Patient ID स्कैन करें","स्कैन बंद करें","स्लिप का बारकोड कैमरे के सामने रखें","ID मिल गई ✓","यह ID नहीं मिली","कैमरा नहीं खुला","स्कैनर लोड नहीं हुआ"],
+cg:["Patient ID स्कैन करव","स्कैन बंद करव","स्लिप के बारकोड ला कैमरा के आगू रखव","ID मिल गे ✓","ए ID नइ मिलिस","कैमरा नइ खुलिस","स्कैनर लोड नइ होइस"],
+en:["Scan Patient ID","Stop scanning","Hold the slip’s barcode in front of the camera","ID found ✓","This ID was not found","Could not open camera","Scanner did not load"]};
+let stream=null,run=0,msg="",zx=null;
+const say=i=>{msg=i;el("scanmsg").textContent=i===""?"":T[lang][i]};
+const label=()=>{btn.textContent="▮▯▮ "+T[lang][stream?1:0];say(msg)};
+function stop(){run++;stream?.getTracks().forEach(t=>t.stop());stream=null;v.srcObject=null;v.hidden=true;label()}
+window.scanStop=()=>{stop();say("")};
+async function open(code){
+ const id=code.trim().toUpperCase(),look=()=>alive("patients").find(p=>p.pid===id);
+ let p=look();if(!p){await sync();p=look()} /* doosre phone par hua registration */
+ if(!p){say(4);return}
+ el("find").value="";selectPatient(p.id);say(3);navigator.vibrate?.(150)}
+async function reader(){
+ if("BarcodeDetector"in window&&(await BarcodeDetector.getSupportedFormats()).includes("code_128")){
+  const d=new BarcodeDetector({formats:["code_128"]});return async()=>(await d.detect(v))[0]?.rawValue}
+ zx??=new Promise((ok,no)=>{if(window.ZXingWASM)return ok();const s=document.createElement("script");s.src="vendor/zxing.js";s.onload=ok;s.onerror=()=>{zx=null;no()};document.head.append(s)});await zx;
+ ZXingWASM.setZXingModuleOverrides({locateFile:f=>new URL("vendor/"+f,document.baseURI).href});
+ const c=document.createElement("canvas"),x=c.getContext("2d",{willReadFrequently:true});
+ return async()=>{c.width=v.videoWidth;c.height=v.videoHeight;x.drawImage(v,0,0);return(await ZXingWASM.readBarcodes(x.getImageData(0,0,c.width,c.height),{formats:["Code128"],tryHarder:true}))[0]?.text}}
+btn.onclick=async()=>{
+ if(stream){stop();say("");return}
+ el("rc")?.click();window.oxStop?.();stop();const mine=run;let read;
+ try{read=await reader()}catch(e){say(6);return}
+ try{const got=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1280}}});
+  if(mine!==run){got.getTracks().forEach(t=>t.stop());return}
+  stream=got;v.srcObject=got;v.hidden=false;await v.play();label();say(2)}catch(e){stop();say(5);return}
+ const tick=async()=>{if(mine!==run)return;
+  let code="";try{if(v.videoWidth)code=await read()||""}catch(e){}
+  if(mine!==run)return;
+  if(code){stop();open(code);return}
+  setTimeout(tick,200)};tick()};
+el("find").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();if(el("find").value.trim())open(el("find").value)}});
+el("find").addEventListener("input",()=>say(""));
+for(const id of["r1","ra","rf","oxopen","save"])el(id)?.addEventListener("click",()=>{if(stream)stop()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&stream)window.scanStop()});
+document.querySelectorAll("[data-l]").forEach(b=>b.addEventListener("click",label));
+label();
+})();
+</script>
+<div id="printarea"></div>
+<style>body.nopat section[data-page=vitals]:not(#pick):not(#savebox){display:none!important}
+body.nopat #savebox:has(#savemsg:empty):has(#pvit[hidden]){display:none!important}
+#who{display:none}body[data-view=vitals] #who:not(:empty){display:block;position:fixed;left:0;right:0;bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:6;background:#0b3d70;color:#fff;font-weight:700;text-align:center;padding:8px}
+body[data-view=vitals]:not(.nopat){padding-bottom:120px}
+@media(min-width:900px){body[data-view=vitals] #who:not(:empty){bottom:0}}</style>
+<style>#printarea{display:none}
+@media print{body{padding:0!important;background:#fff}body>*{display:none!important}body>#printarea{display:block!important;width:72mm;margin:auto;color:#000;font-size:13px}
+#printarea h1{font-size:15px;text-align:center;margin:0 0 6px}#printarea svg{display:block;width:100%;height:auto}#printarea p{margin:2px 0}#printarea table{width:100%;border-collapse:collapse;margin-top:6px}#printarea td{border-top:1px solid #000;padding:3px 0;font-size:14px}@page{margin:4mm}}</style>
+<script src="vendor/barcode.js"></script>
 </body></html>
