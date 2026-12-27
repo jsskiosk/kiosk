@@ -1,5 +1,5 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><script src="vendor/barcode.js" onerror="window.CDN=1"></script><script>
-if(window.CDN)document.write('<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3/dist/JsBarcode.all.min.js"><\/script>');
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><script src="vendor/qr.js" onerror="window.CDN=1"></script><script>
+if(window.CDN)document.write('<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"><\/script>');
 window.LIB={tess:window.CDN?"https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js":"vendor/tesseract.min.js",
  zxing:window.CDN?"https://cdn.jsdelivr.net/npm/zxing-wasm@2.1.0/dist/iife/reader/index.js":"vendor/zxing.js",
  ocr:()=>{const a=p=>new URL(p,document.baseURI).href;return window.CDN?{}:{workerPath:a("vendor/worker.min.js"),corePath:a("vendor/core"),langPath:a("vendor/lang")}},
@@ -220,13 +220,20 @@ window.jssAge=()=>{const p=db.patients[current];if(!p)return"";const x=/^(\d\d)\
 /* Patient ID: JSS-YYMMDD-XXXXXX. Bina network ke bhi har phone alag ID banata hai */
 const newPid=()=>{const n=new Date(),A="23456789ABCDEFGHJKLMNPQRSTUVWXYZ";return"JSS-"+String(n.getFullYear()).slice(2)+two(n.getMonth()+1)+two(n.getDate())+"-"+Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>A[b%32]).join("")};
 let lastVital="";
+/* QR: ID + naam + ling + umar, taaki doosra counter bina server ke bhi pehchan le. Aadhaar nahi */
+const QRKEYS=["gender","y","dob","village"];
+const qrText=p=>["JSS1",p.pid,p.id,p.created,p.name,...QRKEYS.map(k=>p.info[k]||"")].map(x=>encodeURIComponent(x)).join("|");
+function parseQR(t){
+ try{const[tag,pid,id,created,name,...rest]=t.trim().split("|").map(decodeURIComponent);
+  if(tag!=="JSS1"||!pid||!id||!name)return null;
+  return{id,pid,name,aadhaar:"",created:+created||Date.now(),info:Object.fromEntries(FIELDS.map(k=>[k,QRKEYS.includes(k)?rest[QRKEYS.indexOf(k)]||"":""]))}}catch(e){return null}}
 function printSlip(p,v){
  const box=$("printarea");box.textContent="";
  const add=(tag,txt,to=box)=>{const e=document.createElement(tag);e.textContent=txt;to.append(e);return e};
  add("h1","जन स्वास्थ्य सहयोग");
- const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");box.append(svg);
- JsBarcode(svg,p.pid,{format:"CODE128",width:2,height:55,fontSize:16,margin:10});
- svg.setAttribute("viewBox",`0 0 ${parseFloat(svg.getAttribute("width"))} ${parseFloat(svg.getAttribute("height"))}`);svg.removeAttribute("width");svg.removeAttribute("height");
+ const q=qrcode(0,"M");q.addData(qrText(p));q.make();
+ const pic=document.createElement("div");pic.id="qr";pic.innerHTML=q.createSvgTag({cellSize:4,margin:16,scalable:true});box.append(pic);
+ add("p",p.pid).id="pidline";
  add("p","Name: "+p.name);
  add("p",[p.info.gender,p.info.y&&p.info.y+" years"].filter(Boolean).join(", "));
  if(p.info.village)add("p","Village: "+p.info.village);
@@ -246,8 +253,10 @@ function register(){
  const old=db.patients[editId]||same;
  const row={id:old?.id||uid(),pid:old?.pid||newPid(),name,aadhaar:aadhaar||old?.aadhaar||"",info,created:old?.created||Date.now()};
  if(!put_("patients",row)){say(t("notStored"));return}
- clearForm();closeView();selectPatient(row.id);say("");$("savemsg").textContent=m("regd")+": "+row.pid;
- location.hash="vitals";
+ clearForm();closeView();paint();
+ /* registration counter yahin rehta hai: ID dikhao aur slip print karo */
+ const box=$("pmsg");box.textContent=`${m("regd")}: ${row.name} · ${row.pid}`;
+ const b=document.createElement("button");b.type="button";b.id="pprint";b.textContent="🖨 "+m("preg");b.style.cssText="display:block;width:100%;margin-top:8px";b.onclick=()=>printSlip(row);box.append(b);
 }
 
 $("save").onclick=()=>{
@@ -938,6 +947,8 @@ main.querySelector("section").before(pick);
 const sy=document.createElement("p");sy.id="sync";sy.setAttribute("role","status");main.append(sy);
 btn.addEventListener("click",()=>{g("ad-stage").hidden||g("ad-btn").click();g("scanv").hidden||g("scan").click();register()});
 g("find").addEventListener("input",paint);
+for(const ev of["input","change"])reg.addEventListener(ev,()=>msg.textContent="");
+g("ad-btn").addEventListener("click",()=>msg.textContent="");
 const VIEWS=["register","vitals","records"];
 function show(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"register";
  if(document.body.dataset.view===v)return;
@@ -989,26 +1000,28 @@ g("rrtap").addEventListener("keydown",e=>{if((e.key===" "||e.key==="Enter")&&!e.
 (()=>{
 const el=id=>document.getElementById(id),btn=el("scan"),v=el("scanv");
 el("find").after(btn,v,el("scanmsg"));
-const T={hi:["Patient ID स्कैन करें","स्कैन बंद करें","स्लिप का बारकोड कैमरे के सामने रखें","ID मिल गई ✓","यह ID नहीं मिली","कैमरा नहीं खुला","स्कैनर लोड नहीं हुआ"],
-cg:["Patient ID स्कैन करव","स्कैन बंद करव","स्लिप के बारकोड ला कैमरा के आगू रखव","ID मिल गे ✓","ए ID नइ मिलिस","कैमरा नइ खुलिस","स्कैनर लोड नइ होइस"],
-en:["Scan Patient ID","Stop scanning","Hold the slip’s barcode in front of the camera","ID found ✓","This ID was not found","Could not open camera","Scanner did not load"]};
+const T={hi:["Patient ID स्कैन करें","स्कैन बंद करें","स्लिप का QR कैमरे के सामने रखें","ID मिल गई ✓","यह ID नहीं मिली","कैमरा नहीं खुला","स्कैनर लोड नहीं हुआ"],
+cg:["Patient ID स्कैन करव","स्कैन बंद करव","स्लिप के QR ला कैमरा के आगू रखव","ID मिल गे ✓","ए ID नइ मिलिस","कैमरा नइ खुलिस","स्कैनर लोड नइ होइस"],
+en:["Scan Patient ID","Stop scanning","Hold the slip’s QR code in front of the camera","ID found ✓","This ID was not found","Could not open camera","Scanner did not load"]};
 let stream=null,run=0,msg="",zx=null;
 const say=i=>{msg=i;el("scanmsg").textContent=i===""?"":T[lang][i]};
 const label=()=>{btn.textContent="▮▯▮ "+T[lang][stream?1:0];say(msg)};
 function stop(){run++;stream?.getTracks().forEach(t=>t.stop());stream=null;v.srcObject=null;v.hidden=true;label()}
 window.scanStop=()=>{stop();say("")};
 async function open(code){
- const id=code.trim().toUpperCase(),look=()=>alive("patients").find(p=>p.pid===id);
- let p=look();if(!p){await sync();p=look()} /* doosre phone par hua registration */
+ const q=parseQR(code),id=q?q.pid:code.trim().toUpperCase(),look=()=>alive("patients").find(p=>p.pid===id);
+ let p=look();if(!p){await sync();p=look()} /* doosre counter par hua registration */
+ if(!p&&q&&!db.patients[q.id]){ /* server nahi: QR se hi mareez bana lo; server par poora record ho to wahi rahega */
+  p={...q,updated:q.created-1,dirty:true};db.patients[p.id]=p;persist();sync()}
  if(!p){say(4);return}
  el("find").value="";selectPatient(p.id);say(3);navigator.vibrate?.(150)}
 async function reader(){
- if("BarcodeDetector"in window&&(await BarcodeDetector.getSupportedFormats()).includes("code_128")){
-  const d=new BarcodeDetector({formats:["code_128"]});return async()=>(await d.detect(v))[0]?.rawValue}
+ if("BarcodeDetector"in window&&(await BarcodeDetector.getSupportedFormats()).includes("qr_code")){
+  const d=new BarcodeDetector({formats:["qr_code","code_128"]});return async()=>(await d.detect(v))[0]?.rawValue}
  zx??=new Promise((ok,no)=>{if(window.ZXingWASM)return ok();const s=document.createElement("script");s.src=LIB.zxing;s.onload=ok;s.onerror=()=>{zx=null;no()};document.head.append(s)});await zx;
  LIB.wasm();
  const c=document.createElement("canvas"),x=c.getContext("2d",{willReadFrequently:true});
- return async()=>{c.width=v.videoWidth;c.height=v.videoHeight;x.drawImage(v,0,0);return(await ZXingWASM.readBarcodes(x.getImageData(0,0,c.width,c.height),{formats:["Code128"],tryHarder:true}))[0]?.text}}
+ return async()=>{c.width=v.videoWidth;c.height=v.videoHeight;x.drawImage(v,0,0);return(await ZXingWASM.readBarcodes(x.getImageData(0,0,c.width,c.height),{formats:["QRCode","Code128"],tryHarder:true}))[0]?.text}}
 btn.onclick=async()=>{
  if(stream){stop();say("");return}
  el("rc")?.click();window.oxStop?.();stop();const mine=run;let read;
@@ -1037,5 +1050,5 @@ body[data-view=vitals]:not(.nopat){padding-bottom:120px}
 @media(min-width:900px){body[data-view=vitals] #who:not(:empty){bottom:0}}</style>
 <style>#printarea{display:none}
 @media print{body{padding:0!important;background:#fff}body>*{display:none!important}body>#printarea{display:block!important;width:72mm;margin:auto;color:#000;font-size:13px}
-#printarea h1{font-size:15px;text-align:center;margin:0 0 6px}#printarea svg{display:block;width:100%;height:auto}#printarea p{margin:2px 0}#printarea table{width:100%;border-collapse:collapse;margin-top:6px}#printarea td{border-top:1px solid #000;padding:3px 0;font-size:14px}@page{margin:4mm}}</style>
+#printarea h1{font-size:15px;text-align:center;margin:0 0 6px}#printarea svg{display:block;width:42mm;height:42mm;margin:auto}#pidline{text-align:center;font-weight:700}#printarea p{margin:2px 0}#printarea table{width:100%;border-collapse:collapse;margin-top:6px}#printarea td{border-top:1px solid #000;padding:3px 0;font-size:14px}@page{margin:4mm}}</style>
 </body></html>
